@@ -1,0 +1,1666 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Draw — Sesi Undian</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --bg-dark: #141618;
+            --card-surface: rgba(34, 37, 41, 0.88);
+            --card-inner: #121416;
+            --row-surface: rgba(255, 255, 255, 0.045);
+            --glass-border: rgba(255, 255, 255, 0.11);
+            --glass-highlight: rgba(255, 255, 255, 0.20);
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 10%, #1e2125 0%, #141618 65%);
+            color: #f3f4f6;
+            min-height: 100vh;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            overflow-x: hidden;
+            margin: 0;
+        }
+
+        .glass-panel {
+            position: relative;
+            background: var(--card-surface);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid var(--glass-border);
+            box-shadow:
+                0 12px 30px -10px rgba(0, 0, 0, 0.6),
+                inset 0 1px 0 0 var(--glass-highlight);
+        }
+
+        .inner-screen {
+            background: var(--card-inner);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: inset 0 3px 12px rgba(0, 0, 0, 0.65);
+        }
+
+        .glass-input {
+            background: #121416;
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            color: #f4f4f5;
+            transition: border-color 0.2s ease;
+        }
+
+        .glass-input:focus {
+            outline: none;
+            border-color: rgba(255, 255, 255, 0.36);
+        }
+
+        .glass-btn {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.10) 0%, rgba(255, 255, 255, 0.04) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #e4e4e7;
+            box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.22);
+            transition: transform 0.18s ease, background-color 0.18s ease, border-color 0.18s ease;
+            will-change: transform;
+        }
+
+        .glass-btn::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.22), transparent);
+            transform: translateX(-180%) skewX(-20deg);
+            transition: transform 0.55s ease;
+            pointer-events: none;
+        }
+
+        .glass-btn:hover:not(:disabled) {
+            border-color: rgba(255, 255, 255, 0.28);
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.06) 100%);
+        }
+
+        .glass-btn:hover:not(:disabled)::after {
+            transform: translateX(320%) skewX(-20deg);
+        }
+
+        .glass-btn:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .glass-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .glass-btn-white {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #ffffff 0%, #e4e4e7 100%);
+            color: #18181b;
+            border: 1px solid #ffffff;
+            box-shadow: 0 8px 20px -6px rgba(0, 0, 0, 0.55);
+            transition: transform 0.18s ease;
+            will-change: transform;
+        }
+
+        .glass-btn-white::after {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 60%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.65), transparent);
+            transform: translateX(-180%) skewX(-20deg);
+            transition: transform 0.55s ease;
+            pointer-events: none;
+        }
+
+        .glass-btn-white:hover:not(:disabled)::after {
+            transform: translateX(320%) skewX(-20deg);
+        }
+
+        .glass-btn-white:active:not(:disabled) {
+            transform: scale(0.98);
+        }
+
+        .glass-row {
+            background: var(--row-surface);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            contain: content;
+        }
+
+        .code-badge {
+            background: rgba(255, 255, 255, 0.11);
+            border: 1px solid rgba(255, 255, 255, 0.13);
+            color: #f4f4f5;
+            font-variant-numeric: tabular-nums;
+        }
+
+        @keyframes rollPulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.03);
+            }
+        }
+
+        .rolling-active {
+            animation: rollPulse 0.25s ease-in-out infinite;
+            will-change: transform;
+        }
+
+        ::-webkit-scrollbar {
+            width: 5px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.18);
+            border-radius: 999px;
+        }
+
+        .struk-token-box {
+            background: #101214;
+            border: 1px dashed rgba(255, 255, 255, 0.24);
+            box-shadow: inset 0 2px 10px rgba(0, 0, 0, 0.65);
+        }
+    </style>
+</head>
+<body class="selection:bg-zinc-200 selection:text-zinc-900">
+
+    <div class="max-w-md mx-auto px-4 py-6 space-y-5">
+
+        <!-- BAGIAN 1: FORM PENDAFTARAN PESERTA -->
+        <section id="sectionFormDaftar" class="glass-panel rounded-3xl p-5">
+            <div class="flex items-center justify-between mb-3">
+                <div>
+                    <h1 id="judulEventDisplay" class="text-base font-bold text-zinc-100">Ambil Nomor Antrean</h1>
+                    <p id="subjudulEventDisplay" class="text-xs text-zinc-400 mt-0.5">1× entri per perangkat • Masukkan username dan pilihan item</p>
+                </div>
+                <span id="badgeStatusDaftar" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-zinc-200">
+                    LIVE
+                </span>
+            </div>
+
+            <div id="bannerPendaftaranTutup" class="hidden inner-screen rounded-2xl p-4 text-center text-xs text-zinc-400">
+                Sesi pendaftaran sedang <strong class="text-zinc-200">DIKUNCI</strong>.
+            </div>
+
+            <form id="formDaftar" class="space-y-3">
+                <div>
+                    <input type="text" id="namaPeserta" required placeholder="Username akun / panggilan"
+                        class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm">
+                </div>
+                <div class="grid grid-cols-2 gap-2.5">
+                    <select id="pilihanHadiah" class="w-full px-3 py-2.5 rounded-xl glass-input text-sm text-zinc-200">
+                        <option value="Robux">Robux</option>
+                        <option value="Akun Roblox">Akun Roblox</option>
+                    </select>
+                    <input type="text" id="kontakPeserta" required placeholder="No WA / Kontak"
+                        class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm">
+                </div>
+                <button type="submit" id="btnDaftar"
+                    class="w-full glass-btn-white font-bold text-sm py-3 rounded-full cursor-pointer">
+                    Kirim &amp; Dapatkan Token
+                </button>
+            </form>
+
+            <!-- Struk Kode Token Peserta (1x Daftar) -->
+            <div id="strukTokenCard" class="hidden struk-token-box rounded-2xl p-4 mt-3 space-y-2.5">
+                <div class="flex items-center justify-between border-b border-dashed border-white/15 pb-2">
+                    <span class="text-[10px] font-bold tracking-widest uppercase text-zinc-400">BUKTI TOKEN PESERTA</span>
+                    <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-white/10 text-zinc-200">MAKS 1×</span>
+                </div>
+                <div class="text-center py-1">
+                    <p class="text-[11px] text-zinc-400">Nomor Token</p>
+                    <p id="strukKodeToken" class="text-2xl font-extrabold tracking-[0.22em] text-zinc-100 font-mono mt-0.5">- - - -</p>
+                    <p id="strukInfoPeserta" class="text-xs text-zinc-300 mt-1 truncate">-</p>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-1 border-t border-dashed border-white/15">
+                    <span class="text-[10px] text-zinc-400">Simpan angka ini untuk pencocokan hasil</span>
+                    <button type="button" onclick="salinStrukToken()" class="glass-btn text-[11px] font-semibold px-3 py-1 rounded-lg cursor-pointer shrink-0">
+                        Salin Angka
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- BAGIAN 2: MENU UNDIAN -->
+        <section class="glass-panel rounded-3xl p-5 space-y-4">
+            <div class="flex items-center justify-between">
+                <h2 class="text-lg font-bold text-zinc-100">Papan Pengundian</h2>
+                <span class="text-[11px] font-bold tracking-wider uppercase px-3 py-1 rounded-full bg-white/10 border border-white/15 text-zinc-200">
+                    LIVE VIEW
+                </span>
+            </div>
+            <p class="text-xs text-zinc-400 -mt-2.5 leading-relaxed">
+                Hasil tampil langsung di layar secara terbuka tanpa rekayasa <strong class="text-zinc-200 font-semibold">SETINGAN</strong>
+            </p>
+
+            <!-- Kotak Layar Pengundian Gelap -->
+            <div class="inner-screen rounded-2xl p-6 text-center min-h-[155px] flex flex-col items-center justify-center">
+                <p id="statusUndianLabel" class="text-xs text-zinc-400 font-medium">
+                    Siap / Menunggu
+                </p>
+                <p id="kodePemenangDisplay" class="text-3xl sm:text-4xl font-extrabold tracking-widest text-zinc-100 my-2.5 font-mono">
+                    - - -
+                </p>
+                <p id="namaPemenangDisplay" class="text-xs text-zinc-400">
+                    Hasil belum muncul
+                </p>
+            </div>
+
+            <p class="text-xs text-zinc-400 leading-relaxed">
+                Putaran undian dijalankan oleh <strong class="text-zinc-200 font-semibold">host</strong> dan langsung memperbarui layar.
+            </p>
+
+            <div class="grid grid-cols-2 gap-3">
+                <button type="button" onclick="salinPemenang()" class="glass-btn text-xs font-semibold py-2.5 px-3 rounded-xl cursor-pointer">
+                    Salin Hasil
+                </button>
+                <button type="button" onclick="salinLinkHasil()" class="glass-btn text-xs font-semibold py-2.5 px-3 rounded-xl cursor-pointer">
+                    Salin Tautan
+                </button>
+            </div>
+
+            <!-- Daftar Entri Masuk -->
+            <div class="pt-1">
+                <h3 class="text-sm font-bold text-zinc-100 mb-2.5">
+                    Daftar Entri Masuk (<span id="jumlahPeserta">0</span>)
+                </h3>
+                <div id="listPeserta" class="space-y-2 max-h-[260px] overflow-y-auto pr-1">
+                    <p class="text-xs text-zinc-500 text-center py-4">Menyinkronkan data entri...</p>
+                </div>
+            </div>
+
+            <!-- Hasil Terpilih -->
+            <div class="pt-2">
+                <h3 class="text-sm font-bold text-zinc-100 mb-2.5">
+                    Hasil Terpilih (<span id="jumlahPemenang">0</span>)
+                </h3>
+                <div id="listPemenang" class="space-y-2 max-h-[230px] overflow-y-auto pr-1">
+                    <p class="text-xs text-zinc-500 text-center py-4">Belum ada nama di daftar hasil.</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- BAGIAN 2B: ABOUT ADMIN (TIKTOK & SALURAN WA) -->
+        <section id="sectionAboutAdmin" class="glass-panel rounded-3xl p-5 space-y-3">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h2 class="text-base font-bold text-zinc-100">About Admin</h2>
+                    <p id="aboutBioDisplay" class="text-xs text-zinc-400 mt-0.5 leading-relaxed">
+                        Info sesi, jadwal, dan catatan lanjutan tersedia pada tautan berikut.
+                    </p>
+                </div>
+                <span class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-zinc-200 shrink-0">
+                    OFFICIAL
+                </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5 pt-1">
+                <a id="linkAboutTiktok" href="https://www.tiktok.com/@whyyyyyyyyyy777" target="_blank" rel="noopener noreferrer"
+                    class="glass-btn text-xs font-semibold py-2.5 px-3 rounded-xl text-center block truncate">
+                    TikTok: <span id="labelAboutTiktok">@whyyyyyyyyyy777</span>
+                </a>
+                <a id="linkAboutWa" href="https://whatsapp.com/channel/" target="_blank" rel="noopener noreferrer"
+                    class="glass-btn text-xs font-semibold py-2.5 px-3 rounded-xl text-center block truncate">
+                    Saluran WA Resmi
+                </a>
+            </div>
+        </section>
+
+        <!-- BAGIAN 3: PANEL ADMIN TERBUKA (BANYAK FITUR) -->
+        <section id="panelAdminTerbuka" class="hidden glass-panel rounded-3xl p-5 space-y-4">
+            <div class="flex items-start justify-between gap-2">
+                <div>
+                    <h3 class="text-base font-bold text-zinc-100">Panel Admin Terbuka</h3>
+                    <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
+                        Kontrol penuh undian, peserta, pemenang, kuota, dan pengaturan event secara live.
+                    </p>
+                </div>
+                <button type="button" onclick="logoutAdmin()" class="glass-btn text-[11px] px-3 py-1.5 rounded-lg shrink-0 cursor-pointer">
+                    Keluar
+                </button>
+            </div>
+
+            <!-- Ringkasan Statistik Cepat -->
+            <div class="grid grid-cols-3 gap-2">
+                <div class="inner-screen rounded-xl p-2.5 text-center">
+                    <p id="statTotalPeserta" class="text-sm font-bold text-zinc-100">0</p>
+                    <p class="text-[10px] text-zinc-400">Peserta</p>
+                </div>
+                <div class="inner-screen rounded-xl p-2.5 text-center">
+                    <p id="statTotalPemenang" class="text-sm font-bold text-zinc-100">0</p>
+                    <p class="text-[10px] text-zinc-400">Pemenang</p>
+                </div>
+                <div class="inner-screen rounded-xl p-2.5 text-center">
+                    <p id="statKuota" class="text-sm font-bold text-zinc-100">∞</p>
+                    <p class="text-[10px] text-zinc-400">Batas Kuota</p>
+                </div>
+            </div>
+
+            <!-- Tab Navigasi Fitur Admin -->
+            <div class="grid grid-cols-4 gap-1.5 p-1 rounded-2xl bg-black/40 border border-white/10">
+                <button type="button" id="tabBtnUndi" onclick="switchAdminTab('undi')"
+                    class="py-2 rounded-xl text-[11px] font-semibold bg-white/15 text-zinc-100 cursor-pointer">
+                    Undi
+                </button>
+                <button type="button" id="tabBtnPeserta" onclick="switchAdminTab('peserta')"
+                    class="py-2 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-zinc-200 cursor-pointer">
+                    Peserta
+                </button>
+                <button type="button" id="tabBtnAtur" onclick="switchAdminTab('atur')"
+                    class="py-2 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-zinc-200 cursor-pointer">
+                    Aturan
+                </button>
+                <button type="button" id="tabBtnData" onclick="switchAdminTab('data')"
+                    class="py-2 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-zinc-200 cursor-pointer">
+                    Data
+                </button>
+            </div>
+
+            <!-- TAB 1: UNDI & PEMENANG -->
+            <div id="adminTabUndi" class="space-y-3">
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">Filter Kategori Undi</label>
+                        <select id="filterKategoriUndi" onchange="syncUrutanDenganKategori()" class="w-full px-3 py-2 rounded-xl glass-input text-xs text-zinc-200">
+                            <option value="SEMUA">Semua Hadiah</option>
+                            <option value="Robux">Khusus Robux</option>
+                            <option value="Akun Roblox">Khusus Akun Roblox</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-[11px] text-zinc-400 mb-1">Mode Pemenang</label>
+                        <select id="modePemenangUndi" class="w-full px-3 py-2 rounded-xl glass-input text-xs text-zinc-200">
+                            <option value="NO_REPEAT">Belum Pernah Menang</option>
+                            <option value="ALLOW_REPEAT">Boleh Menang Lagi</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="urutanUndiMode" class="block text-[11px] text-zinc-400">Opsi Urutan Undi</label>
+                        <span id="infoUrutanUndi" class="text-[10px] text-zinc-300 bg-white/10 px-2 py-0.5 rounded-full">Acak</span>
+                    </div>
+                    <select id="urutanUndiMode" onchange="updateUrutanInfo()" class="w-full px-3 py-2 rounded-xl glass-input text-xs text-zinc-200">
+                        <option value="ACAK">Acak (Campur Semua)</option>
+                        <option value="KHUSUS_AKUN">Khusus Akun Roblox Saja</option>
+                        <option value="KHUSUS_ROBUX">Khusus Robux Saja</option>
+                    </select>
+                </div>
+
+                <button type="button" onclick="mulaiUndian()" id="btnSiapMengundi"
+                    class="w-full glass-btn-white font-bold text-sm py-3 rounded-xl cursor-pointer">
+                    Siap Mengundi
+                </button>
+
+                <button type="button" onclick="undiMassal()" id="btnUndiMassal"
+                    class="w-full glass-btn font-semibold text-xs py-2.5 rounded-xl text-zinc-200 cursor-pointer">
+                    Undi Cepat 3 Pemenang Sekaligus
+                </button>
+
+                <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="resetLayarUndian()" class="glass-btn text-xs py-2 rounded-xl text-zinc-300 cursor-pointer">
+                        Reset Layar Utama
+                    </button>
+                    <button type="button" onclick="hapusSemuaPemenang()" class="glass-btn text-xs py-2 rounded-xl text-zinc-300 cursor-pointer">
+                        Reset Riwayat Pemenang
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 2: CARI & KELOLA PESERTA -->
+            <div id="adminTabPeserta" class="hidden space-y-3">
+                <div class="space-y-1.5">
+                    <div class="flex items-center justify-between">
+                        <label for="searchAdminInput" class="text-xs font-semibold text-zinc-200">
+                            Cari Peserta (Nama / Kode / Kontak)
+                        </label>
+                        <span id="searchCountLabel" class="text-[11px] text-zinc-400"></span>
+                    </div>
+                    <div class="relative">
+                        <input type="text" id="searchAdminInput" oninput="filterPesertaAdmin()"
+                            placeholder="Ketik username, kode 4 digit, atau no WA..."
+                            class="w-full pl-3.5 pr-16 py-2.5 rounded-xl glass-input text-xs sm:text-sm">
+                        <button type="button" id="btnClearSearch" onclick="resetSearchAdmin()"
+                            class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-[11px] text-zinc-300 hover:text-white px-2 py-1 rounded-lg bg-white/10 cursor-pointer">
+                            Hapus
+                        </button>
+                    </div>
+                    <div id="adminSearchResults" class="space-y-1.5 max-h-[190px] overflow-y-auto pr-1"></div>
+                </div>
+
+                <!-- Tambah Peserta Manual oleh Admin -->
+                <form id="formTambahManual" class="inner-screen rounded-2xl p-3 space-y-2">
+                    <p class="text-[11px] font-semibold text-zinc-200">Tambah Peserta Manual</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="manualNama" required placeholder="Username"
+                            class="px-3 py-2 rounded-xl glass-input text-xs">
+                        <input type="text" id="manualKontak" required placeholder="No WA / Kontak"
+                            class="px-3 py-2 rounded-xl glass-input text-xs">
+                    </div>
+                    <div class="flex gap-2">
+                        <select id="manualHadiah" class="flex-1 px-3 py-2 rounded-xl glass-input text-xs text-zinc-200">
+                            <option value="Robux">Robux</option>
+                            <option value="Akun Roblox">Akun Roblox</option>
+                        </select>
+                        <button type="submit" class="glass-btn px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+                            + Tambah
+                        </button>
+                    </div>
+                </form>
+
+                <button type="button" onclick="hapusSemuaPeserta()" class="w-full glass-btn text-xs py-2.5 rounded-xl text-zinc-300 cursor-pointer">
+                    Hapus Semua Peserta
+                </button>
+            </div>
+
+            <!-- TAB 3: ATURAN & TAMPILAN EVENT -->
+            <div id="adminTabAtur" class="hidden space-y-3">
+                <div class="inner-screen rounded-2xl p-3.5 flex items-center justify-between gap-2">
+                    <div>
+                        <p class="text-xs font-semibold text-zinc-100">Status Pendaftaran Peserta</p>
+                        <p id="statusBukaDaftarText" class="text-[11px] text-zinc-400">Sedang DIBUKA untuk umum</p>
+                    </div>
+                    <button type="button" onclick="togglePendaftaran()" id="btnToggleDaftar"
+                        class="glass-btn px-3.5 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+                        Tutup Daftar
+                    </button>
+                </div>
+
+                <div class="inner-screen rounded-2xl p-3.5 space-y-2">
+                    <label for="inputBatasKuota" class="block text-xs font-semibold text-zinc-100">
+                        Batas Maksimal Peserta (0 = Tanpa Batas)
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="number" id="inputBatasKuota" min="0" placeholder="0"
+                            class="flex-1 px-3 py-2 rounded-xl glass-input text-xs">
+                        <button type="button" onclick="simpanBatasKuota()" class="glass-btn px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+                            Simpan Kuota
+                        </button>
+                    </div>
+                </div>
+
+                <div class="inner-screen rounded-2xl p-3.5 space-y-2">
+                    <label for="inputJudulEvent" class="block text-xs font-semibold text-zinc-100">
+                        Judul Form / Event
+                    </label>
+                    <div class="flex gap-2">
+                        <input type="text" id="inputJudulEvent" placeholder="Ambil Nomor Antrean"
+                            class="flex-1 px-3 py-2 rounded-xl glass-input text-xs">
+                        <button type="button" onclick="simpanJudulEvent()" class="glass-btn px-4 py-2 rounded-xl text-xs font-semibold cursor-pointer">
+                            Simpan Judul
+                        </button>
+                    </div>
+                </div>
+
+                <div class="inner-screen rounded-2xl p-3.5 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <div>
+                            <p class="text-xs font-semibold text-zinc-100">Lock Peserta (Daftar Target Undi)</p>
+                            <p class="text-[11px] text-zinc-400">Pilih peserta yang di-lock dari daftar di bawah untuk ronde undian.</p>
+                        </div>
+                        <span id="badgeLockPesertaCount" class="text-[10px] font-semibold px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-zinc-200 shrink-0">
+                            0 Terkunci
+                        </span>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <input type="text" id="filterLockPesertaInput" oninput="renderDaftarLockPeserta()"
+                            placeholder="Cari nama atau kode peserta untuk di-lock..."
+                            class="flex-1 px-3 py-2 rounded-xl glass-input text-xs">
+                        <button type="button" onclick="clearSemuaLockPeserta()"
+                            class="glass-btn px-3 py-2 rounded-xl text-[11px] font-semibold text-zinc-300 shrink-0 cursor-pointer">
+                            Lepas Semua
+                        </button>
+                    </div>
+
+                    <div id="daftarPesertaLockBox" class="space-y-1.5 max-h-[180px] overflow-y-auto pr-1">
+                        <p class="text-xs text-zinc-500 text-center py-3">Belum ada entri yang masuk.</p>
+                    </div>
+                </div>
+
+                <div class="inner-screen rounded-2xl p-3.5 space-y-2">
+                    <p class="text-xs font-semibold text-zinc-100">Edit About Admin (TikTok &amp; Saluran WA)</p>
+                    <input type="text" id="inputAboutBio" placeholder="Bio / deskripsi singkat admin"
+                        class="w-full px-3 py-2 rounded-xl glass-input text-xs">
+                    <input type="text" id="inputAboutTiktok" placeholder="Handle atau URL TikTok (contoh: @whyyyyyyyyyy777)"
+                        class="w-full px-3 py-2 rounded-xl glass-input text-xs">
+                    <input type="text" id="inputAboutWa" placeholder="URL Saluran WA (contoh: https://whatsapp.com/channel/...)"
+                        class="w-full px-3 py-2 rounded-xl glass-input text-xs">
+                    <button type="button" onclick="simpanAboutAdmin()" class="w-full glass-btn text-xs font-semibold py-2 rounded-xl cursor-pointer">
+                        Simpan About Admin
+                    </button>
+                </div>
+            </div>
+
+            <!-- TAB 4: EXPORT & SALIN DATA -->
+            <div id="adminTabData" class="hidden space-y-2.5">
+                <button type="button" onclick="salinSemuaPeserta()" class="w-full glass-btn text-xs font-semibold py-2.5 rounded-xl cursor-pointer">
+                    Salin Daftar Peserta + Kontak
+                </button>
+                <button type="button" onclick="salinSemuaPemenang()" class="w-full glass-btn text-xs font-semibold py-2.5 rounded-xl cursor-pointer">
+                    Salin Rekap Semua Pemenang
+                </button>
+                <button type="button" onclick="downloadCsvPeserta()" class="w-full glass-btn-white text-xs font-bold py-2.5 rounded-xl cursor-pointer">
+                    Download File CSV Peserta
+                </button>
+            </div>
+        </section>
+
+        <!-- BAGIAN 4: AKSES PANEL SAMAR -->
+        <section id="sectionTriggerAdmin" class="text-center pt-2 pb-6" style="position:relative;z-index:20;pointer-events:auto;">
+            <button type="button" id="btnShowLogin" aria-label="Akses Panel" style="position:relative;z-index:25;pointer-events:auto;"
+                class="inline-flex items-center justify-center px-4 py-2 rounded-full text-[11px] tracking-[0.25em] text-zinc-400/60 hover:text-zinc-200 transition-colors cursor-pointer select-none bg-white/5 border border-white/10">
+                •••
+            </button>
+
+            <div id="boxFormLogin" class="hidden glass-panel rounded-3xl p-5 mt-3 text-left" style="position:relative;z-index:30;pointer-events:auto;">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-zinc-100">Akses Panel</h3>
+                    <button type="button" id="btnTutupLogin" class="text-xs text-zinc-400 hover:text-zinc-200 cursor-pointer">Tutup</button>
+                </div>
+                <form id="formLoginAdmin" class="space-y-3">
+                    <input type="text" id="inputAdminUser" required placeholder="ID"
+                        class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm">
+                    <input type="password" id="inputAdminPin" required placeholder="Kode akses"
+                        class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm">
+                    <p id="errLoginMsg" class="hidden text-xs text-zinc-300 bg-white/10 px-3 py-2 rounded-lg border border-white/15">
+                        Kombinasi ID dan kode akses salah.
+                    </p>
+                    <button type="submit" class="w-full glass-btn-white font-bold text-xs py-2.5 rounded-xl cursor-pointer">
+                        Lanjutkan
+                    </button>
+                </form>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Toast Notifikasi Ringan -->
+    <div id="toastNotif" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 hidden px-4 py-2 rounded-full glass-panel text-xs font-medium text-zinc-100 shadow-2xl">
+        Tersalin!
+    </div>
+
+    <script>
+        const ADMIN_USER = "ctrl_k9m4x7";
+        const ADMIN_PIN = "849261";
+
+        window._undiState = {
+            pesertaList: [],
+            riwayatPemenangList: [],
+            pemenangSaatIni: null,
+            isAdmin: sessionStorage.getItem("undiAdminSession") === "true",
+            lockedParticipantKeys: [],
+            eventSettings: {
+                pendaftaranTerbuka: true,
+                batasKuota: 0,
+                judulEvent: "Ambil Nomor Antrean",
+                aboutBio: "Info sesi, jadwal, dan catatan lanjutan tersedia pada tautan berikut.",
+                aboutTiktok: "@whyyyyyyyyyy777",
+                aboutWa: "https://whatsapp.com/channel/"
+            },
+            db: null,
+            refs: null,
+            fns: null
+        };
+
+        function escapeHtml(str) {
+            return String(str ?? "")
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;");
+        }
+
+        function sensorNomorWa(kontak) {
+            const raw = String(kontak ?? "").trim();
+            if (!raw) return "-";
+            const digits = raw.replace(/[^0-9]/g, "");
+            if (digits.length >= 6) {
+                const depan = digits.slice(0, 4);
+                const belakang = digits.slice(-2);
+                const maskedLen = Math.max(3, digits.length - 6);
+                return `${depan}${"*".repeat(maskedLen)}${belakang}`;
+            }
+            if (raw.length <= 3) {
+                return raw[0] + "*".repeat(Math.max(1, raw.length - 1));
+            }
+            return `${raw.slice(0, 2)}${"*".repeat(Math.max(2, raw.length - 4))}${raw.slice(-2)}`;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById("toastNotif");
+            if (!toast) return;
+            toast.innerText = msg;
+            toast.classList.remove("hidden");
+            clearTimeout(window._toastTimer);
+            window._toastTimer = setTimeout(() => {
+                toast.classList.add("hidden");
+            }, 2200);
+        }
+
+        function getOrCreateDeviceId() {
+            let deviceId = localStorage.getItem("undiDeviceId");
+            if (!deviceId) {
+                deviceId = "dev_" + Math.random().toString(36).slice(2, 10) + "_" + Date.now().toString(36);
+                localStorage.setItem("undiDeviceId", deviceId);
+            }
+            return deviceId;
+        }
+
+        function cekSudahTerdaftarPerangkat(namaInput = "", kontakInput = "") {
+            const st = window._undiState;
+            const kodeTerdaftarLokal = (localStorage.getItem("undiSudahDaftar") || "").trim();
+            if (kodeTerdaftarLokal) {
+                return true;
+            }
+
+            const deviceId = localStorage.getItem("undiDeviceId") || "";
+            const namaLower = String(namaInput || "").trim().toLowerCase();
+            const kontakNorm = String(kontakInput || "").replace(/[^0-9]/g, "");
+
+            return st.pesertaList.some((p) => {
+                const sameDev = deviceId && p.deviceId && String(p.deviceId) === String(deviceId);
+                const sameNama = namaLower && String(p.nama || "").trim().toLowerCase() === namaLower;
+                const pKontakNorm = String(p.kontak || "").replace(/[^0-9]/g, "");
+                const sameKontak = kontakNorm.length >= 6 && pKontakNorm === kontakNorm;
+                return sameDev || sameNama || sameKontak;
+            });
+        }
+
+        function syncStatusDaftarPerangkat() {
+            const st = window._undiState;
+            const formDaftar = document.getElementById("formDaftar");
+            const bannerTutup = document.getElementById("bannerPendaftaranTutup");
+            if (!formDaftar || !bannerTutup) return;
+
+            const kuota = Number(st.eventSettings.batasKuota || 0);
+            const penuh = kuota > 0 && st.pesertaList.length >= kuota;
+            const terbuka = st.eventSettings.pendaftaranTerbuka !== false && !penuh;
+
+            if (!terbuka) {
+                formDaftar.classList.add("hidden");
+                bannerTutup.classList.remove("hidden");
+                bannerTutup.innerHTML = penuh
+                    ? `Kuota peserta sudah penuh (<strong class="text-zinc-200">${kuota}/${kuota}</strong>).`
+                    : `Sesi pendaftaran sedang <strong class="text-zinc-200">DIKUNCI</strong>.`;
+                return;
+            }
+
+            const sudahDaftar = cekSudahTerdaftarPerangkat();
+            if (sudahDaftar) {
+                const savedKode = localStorage.getItem("undiSudahDaftar") || "-";
+                formDaftar.classList.add("hidden");
+                bannerTutup.classList.remove("hidden");
+                bannerTutup.innerHTML = `Perangkat ini sudah mendaftar <strong class="text-zinc-200">1×</strong> (Token: <strong class="text-zinc-100 font-mono">${escapeHtml(savedKode)}</strong>). Pendaftaran ganda dikunci.`;
+                return;
+            }
+
+            formDaftar.classList.remove("hidden");
+            bannerTutup.classList.add("hidden");
+        }
+
+        function renderStrukToken() {
+            const st = window._undiState;
+            const card = document.getElementById("strukTokenCard");
+            const kodeEl = document.getElementById("strukKodeToken");
+            const infoEl = document.getElementById("strukInfoPeserta");
+            if (!card || !kodeEl || !infoEl) return;
+
+            const savedKode = (localStorage.getItem("undiSudahDaftar") || "").trim();
+            if (!savedKode) {
+                card.classList.add("hidden");
+                return;
+            }
+
+            const peserta = st.pesertaList.find((p) => String(p.kode) === String(savedKode));
+            const sudahMenang = st.riwayatPemenangList.some((w) => String(w.kode) === String(savedKode));
+
+            card.classList.remove("hidden");
+            card.style.display = "block";
+            kodeEl.innerText = savedKode;
+
+            if (sudahMenang) {
+                const namaTampil = peserta ? peserta.nama : "Peserta";
+                infoEl.innerHTML = `<span class="font-semibold text-zinc-100">${escapeHtml(namaTampil)}</span> • <span class="text-emerald-300 font-semibold">MENANG UNDIAN!</span>`;
+            } else if (peserta) {
+                infoEl.innerHTML = `<span class="font-semibold text-zinc-100">${escapeHtml(peserta.nama)}</span> • ${escapeHtml(peserta.hadiah || "Robux")} • <span class="text-zinc-400">Siap / Menunggu</span>`;
+            } else {
+                infoEl.innerHTML = `Token Terdaftar • <span class="text-zinc-400">Siap / Menunggu</span>`;
+            }
+        }
+
+        function salinStrukToken() {
+            const savedKode = localStorage.getItem("undiSudahDaftar");
+            if (!savedKode) {
+                showToast("Belum ada kode token");
+                return;
+            }
+            navigator.clipboard.writeText(savedKode).then(() => showToast(`Kode token ${savedKode} tersalin!`));
+        }
+
+        function updateStats() {
+            const st = window._undiState;
+            document.getElementById("statTotalPeserta").innerText = st.pesertaList.length;
+            document.getElementById("statTotalPemenang").innerText = st.riwayatPemenangList.length;
+            const kuota = Number(st.eventSettings.batasKuota || 0);
+            document.getElementById("statKuota").innerText = kuota > 0 ? `${st.pesertaList.length}/${kuota}` : "∞";
+        }
+
+        function applyEventSettingsUI() {
+            const st = window._undiState;
+            const judulEl = document.getElementById("judulEventDisplay");
+            const inputJudul = document.getElementById("inputJudulEvent");
+            const inputKuota = document.getElementById("inputBatasKuota");
+            const badgeStatus = document.getElementById("badgeStatusDaftar");
+            const statusText = document.getElementById("statusBukaDaftarText");
+            const btnToggle = document.getElementById("btnToggleDaftar");
+
+            judulEl.innerText = st.eventSettings.judulEvent || "Ambil Nomor Antrean";
+            if (document.activeElement !== inputJudul) {
+                inputJudul.value = st.eventSettings.judulEvent || "Ambil Nomor Antrean";
+            }
+
+            const bioEl = document.getElementById("aboutBioDisplay");
+            const ttLinkEl = document.getElementById("linkAboutTiktok");
+            const ttLabelEl = document.getElementById("labelAboutTiktok");
+            const waLinkEl = document.getElementById("linkAboutWa");
+            const inBio = document.getElementById("inputAboutBio");
+            const inTt = document.getElementById("inputAboutTiktok");
+            const inWa = document.getElementById("inputAboutWa");
+
+            const rawTt = String(st.eventSettings.aboutTiktok || "@whyyyyyyyyyy777").trim();
+            const cleanHandle = rawTt.startsWith("http")
+                ? (rawTt.split("/@")[1]?.split("?")[0] ? "@" + rawTt.split("/@")[1].split("?")[0] : rawTt)
+                : (rawTt.startsWith("@") ? rawTt : "@" + rawTt);
+            const ttHref = rawTt.startsWith("http")
+                ? rawTt
+                : `https://www.tiktok.com/${cleanHandle}`;
+
+            const rawWa = String(st.eventSettings.aboutWa || "https://whatsapp.com/channel/").trim();
+            const waHref = rawWa.startsWith("http") ? rawWa : `https://${rawWa}`;
+
+            if (bioEl) bioEl.innerText = st.eventSettings.aboutBio || "Info sesi, jadwal, dan catatan lanjutan tersedia pada tautan berikut.";
+            if (ttLabelEl) ttLabelEl.innerText = cleanHandle;
+            if (ttLinkEl) ttLinkEl.href = ttHref;
+            if (waLinkEl) waLinkEl.href = waHref;
+
+            if (inBio && document.activeElement !== inBio) {
+                inBio.value = st.eventSettings.aboutBio || "";
+            }
+            if (inTt && document.activeElement !== inTt) {
+                inTt.value = st.eventSettings.aboutTiktok || "@whyyyyyyyyyy777";
+            }
+            if (inWa && document.activeElement !== inWa) {
+                inWa.value = st.eventSettings.aboutWa || "https://whatsapp.com/channel/";
+            }
+            if (document.activeElement !== inputKuota) {
+                inputKuota.value = Number(st.eventSettings.batasKuota || 0);
+            }
+
+            const kuota = Number(st.eventSettings.batasKuota || 0);
+            const penuh = kuota > 0 && st.pesertaList.length >= kuota;
+            const terbuka = st.eventSettings.pendaftaranTerbuka !== false && !penuh;
+
+            if (terbuka) {
+                badgeStatus.innerText = "LIVE";
+                statusText.innerText = kuota > 0 ? `DIBUKA (Kuota maks: ${kuota})` : "Sedang DIBUKA untuk umum";
+                btnToggle.innerText = "Tutup Daftar";
+            } else {
+                badgeStatus.innerText = "CLOSED";
+                statusText.innerText = penuh ? "Kuota Penuh" : "Sedang DITUTUP oleh admin";
+                btnToggle.innerText = "Buka Daftar";
+            }
+            syncStatusDaftarPerangkat();
+
+            renderDaftarLockPeserta();
+            updateStats();
+        }
+
+        function switchAdminTab(tabName) {
+            const tabs = ["undi", "peserta", "atur", "data"];
+            tabs.forEach((t) => {
+                const cap = t.charAt(0).toUpperCase() + t.slice(1);
+                document.getElementById(`adminTab${cap}`).classList.toggle("hidden", t !== tabName);
+                const btn = document.getElementById(`tabBtn${cap}`);
+                if (t === tabName) {
+                    btn.className = "py-2 rounded-xl text-[11px] font-semibold bg-white/15 text-zinc-100 cursor-pointer";
+                } else {
+                    btn.className = "py-2 rounded-xl text-[11px] font-medium text-zinc-400 hover:text-zinc-200 cursor-pointer";
+                }
+            });
+        }
+
+        function generateKode4Digit() {
+            const existingCodes = new Set(window._undiState.pesertaList.map((p) => String(p.kode)));
+            let code = "";
+            let guard = 0;
+            do {
+                code = String(Math.floor(1000 + Math.random() * 9000));
+                guard++;
+            } while (existingCodes.has(code) && guard < 200);
+            return code;
+        }
+
+        function generateRollingPattern() {
+            const parts = [];
+            for (let i = 0; i < 4; i++) {
+                const d = Math.floor(1 + Math.random() * 9);
+                parts.push(`${d}${d}${d}${d}`);
+            }
+            return parts.join(".");
+        }
+
+        function renderPeserta() {
+            const st = window._undiState;
+            const container = document.getElementById("listPeserta");
+            const countEl = document.getElementById("jumlahPeserta");
+            countEl.innerText = st.pesertaList.length;
+
+            if (st.pesertaList.length === 0) {
+                container.innerHTML = `<p class="text-xs text-zinc-500 text-center py-4">Belum ada entri yang masuk.</p>`;
+                return;
+            }
+
+            container.innerHTML = st.pesertaList
+                .map((p) => {
+                    const waSamaran = sensorNomorWa(p.kontak);
+                    const waLabel = p.kontak
+                        ? `<span class="text-[11px] text-zinc-400 block">WA: ${escapeHtml(waSamaran)}</span>`
+                        : "";
+                    const btnHapus = st.isAdmin
+                        ? `<button type="button" onclick="hapusPeserta('${escapeHtml(p.key)}')" class="text-[11px] text-zinc-400 hover:text-zinc-100 px-2 py-1 rounded-lg bg-white/5 border border-white/10 shrink-0 cursor-pointer">Hapus</button>`
+                        : "";
+
+                    return `
+                        <div class="glass-row rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="code-badge text-xs font-bold px-2 py-0.5 rounded-md shrink-0">${escapeHtml(p.kode)}</span>
+                                <div class="min-w-0">
+                                    <p class="text-xs sm:text-sm text-zinc-100 truncate">
+                                        <span class="font-semibold">${escapeHtml(p.nama)}</span>
+                                        <span class="text-zinc-400"> • ${escapeHtml(p.hadiah || "Robux")}</span>
+                                    </p>
+                                    ${waLabel}
+                                </div>
+                            </div>
+                            ${btnHapus}
+                        </div>
+                    `;
+                })
+                .join("");
+        }
+
+        function renderPemenang() {
+            const st = window._undiState;
+            const container = document.getElementById("listPemenang");
+            const countEl = document.getElementById("jumlahPemenang");
+            countEl.innerText = st.riwayatPemenangList.length;
+
+            if (st.riwayatPemenangList.length === 0) {
+                container.innerHTML = `<p class="text-xs text-zinc-500 text-center py-4">Hasil belum muncul.</p>`;
+                return;
+            }
+
+            container.innerHTML = st.riwayatPemenangList
+                .map((w, idx) => {
+                    const nomorUrut = idx + 1;
+                    const btnHapus = st.isAdmin
+                        ? `<button type="button" onclick="hapusSatuPemenang('${escapeHtml(w.key)}')" class="text-[11px] text-zinc-400 hover:text-zinc-100 px-2 py-1 rounded-lg bg-white/5 border border-white/10 shrink-0 cursor-pointer">Hapus</button>`
+                        : "";
+
+                    return `
+                        <div class="glass-row rounded-xl px-3 py-2.5 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2.5 min-w-0">
+                                <span class="text-xs font-bold text-zinc-400 shrink-0">#${nomorUrut}</span>
+                                <span class="code-badge text-xs font-bold px-2 py-0.5 rounded-md shrink-0">${escapeHtml(w.kode)}</span>
+                                <p class="text-xs sm:text-sm text-zinc-100 truncate">
+                                    <span class="font-semibold">${escapeHtml(w.nama)}</span>
+                                    <span class="text-zinc-400"> (${escapeHtml(w.hadiah || "Robux")})</span>
+                                </p>
+                            </div>
+                            ${btnHapus}
+                        </div>
+                    `;
+                })
+                .join("");
+        }
+
+        function filterPesertaAdmin() {
+            const st = window._undiState;
+            if (!st.isAdmin) return;
+            const input = document.getElementById("searchAdminInput");
+            const clearBtn = document.getElementById("btnClearSearch");
+            const resultsBox = document.getElementById("adminSearchResults");
+            const countLabel = document.getElementById("searchCountLabel");
+
+            const q = input.value.trim().toLowerCase();
+
+            if (!q) {
+                clearBtn.classList.add("hidden");
+                countLabel.innerText = "";
+                resultsBox.innerHTML = "";
+                return;
+            }
+
+            clearBtn.classList.remove("hidden");
+
+            const filtered = st.pesertaList.filter((p) => {
+                const nama = String(p.nama || "").toLowerCase();
+                const kode = String(p.kode || "").toLowerCase();
+                const kontak = String(p.kontak || "").toLowerCase();
+                const hadiah = String(p.hadiah || "").toLowerCase();
+                return nama.includes(q) || kode.includes(q) || kontak.includes(q) || hadiah.includes(q);
+            });
+
+            countLabel.innerText = `${filtered.length} ditemukan`;
+
+            if (filtered.length === 0) {
+                resultsBox.innerHTML = `<p class="text-xs text-zinc-500 text-center py-3">Peserta tidak ditemukan.</p>`;
+                return;
+            }
+
+            resultsBox.innerHTML = filtered
+                .map((p) => `
+                    <div class="glass-row rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="code-badge text-[11px] font-bold px-2 py-0.5 rounded-md shrink-0">${escapeHtml(p.kode)}</span>
+                            <div class="min-w-0">
+                                <p class="text-xs text-zinc-100 truncate font-semibold">${escapeHtml(p.nama)} <span class="font-normal text-zinc-400">• ${escapeHtml(p.hadiah || "Robux")}</span></p>
+                                <p class="text-[11px] text-zinc-400 truncate">WA: ${escapeHtml(sensorNomorWa(p.kontak))}</p>
+                            </div>
+                        </div>
+                        <button type="button" onclick="hapusPeserta('${escapeHtml(p.key)}')" class="text-[11px] text-zinc-300 hover:text-white px-2.5 py-1 rounded-lg bg-white/10 border border-white/10 shrink-0 cursor-pointer">
+                            Hapus
+                        </button>
+                    </div>
+                `)
+                .join("");
+        }
+
+        function resetSearchAdmin() {
+            const input = document.getElementById("searchAdminInput");
+            input.value = "";
+            filterPesertaAdmin();
+            input.focus();
+        }
+
+        function syncAdminUI() {
+            const st = window._undiState;
+            const panelAdmin = document.getElementById("panelAdminTerbuka");
+            const sectionTrigger = document.getElementById("sectionTriggerAdmin");
+            const boxLogin = document.getElementById("boxFormLogin");
+
+            if (st.isAdmin) {
+                panelAdmin.classList.remove("hidden");
+                sectionTrigger.classList.add("hidden");
+                boxLogin.classList.add("hidden");
+                filterPesertaAdmin();
+            } else {
+                panelAdmin.classList.add("hidden");
+                sectionTrigger.classList.remove("hidden");
+            }
+            renderPeserta();
+            renderPemenang();
+            updateStats();
+        }
+
+        function bukaLoginAdmin(ev) {
+            if (ev && typeof ev.preventDefault === "function") {
+                ev.preventDefault();
+                ev.stopPropagation();
+            }
+            const box = document.getElementById("boxFormLogin");
+            if (!box) return;
+            box.classList.remove("hidden");
+            box.style.display = "block";
+            box.style.position = "relative";
+            box.style.zIndex = "30";
+            box.style.pointerEvents = "auto";
+            const errEl = document.getElementById("errLoginMsg");
+            if (errEl) errEl.classList.add("hidden");
+            const userInput = document.getElementById("inputAdminUser");
+            if (userInput) {
+                setTimeout(() => userInput.focus(), 50);
+            }
+            box.scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        function tutupLoginAdmin() {
+            const box = document.getElementById("boxFormLogin");
+            if (box) {
+                box.classList.add("hidden");
+                box.style.display = "none";
+            }
+            document.getElementById("formLoginAdmin").reset();
+        }
+
+        function logoutAdmin() {
+            window._undiState.isAdmin = false;
+            sessionStorage.removeItem("undiAdminSession");
+            syncAdminUI();
+            showToast("Sesi diakhiri");
+        }
+
+        function getLockedPesertaList() {
+            const st = window._undiState;
+            const lockedSet = new Set((st.lockedParticipantKeys || []).map(String));
+            return st.pesertaList.filter((p) => lockedSet.has(String(p.key)));
+        }
+
+        function toggleLockPeserta(key) {
+            const st = window._undiState;
+            if (!st.isAdmin) return;
+            const k = String(key);
+            const current = new Set((st.lockedParticipantKeys || []).map(String));
+            if (current.has(k)) {
+                current.delete(k);
+                showToast("Peserta dilepas dari lock");
+            } else {
+                current.add(k);
+                const p = st.pesertaList.find((item) => String(item.key) === k);
+                showToast(p ? `Di-lock: [${p.kode}] ${p.nama}` : "Peserta di-lock");
+            }
+            st.lockedParticipantKeys = Array.from(current);
+            renderDaftarLockPeserta();
+            updateUrutanInfo();
+        }
+
+        function clearSemuaLockPeserta() {
+            const st = window._undiState;
+            if (!st.isAdmin) return;
+            st.lockedParticipantKeys = [];
+            renderDaftarLockPeserta();
+            updateUrutanInfo();
+            showToast("Semua lock peserta dilepas");
+        }
+
+        function renderDaftarLockPeserta() {
+            const st = window._undiState;
+            const box = document.getElementById("daftarPesertaLockBox");
+            const badge = document.getElementById("badgeLockPesertaCount");
+            const searchEl = document.getElementById("filterLockPesertaInput");
+            if (!box || !badge) return;
+
+            const validKeys = new Set(st.pesertaList.map((p) => String(p.key)));
+            st.lockedParticipantKeys = (st.lockedParticipantKeys || []).map(String).filter((k) => validKeys.has(k));
+            const lockedSet = new Set(st.lockedParticipantKeys);
+
+            badge.innerText = `${lockedSet.size} Terkunci`;
+
+            if (st.pesertaList.length === 0) {
+                box.innerHTML = `<p class="text-xs text-zinc-500 text-center py-3">Belum ada entri yang masuk.</p>`;
+                return;
+            }
+
+            const q = searchEl ? searchEl.value.trim().toLowerCase() : "";
+            const filtered = st.pesertaList.filter((p) => {
+                if (!q) return true;
+                return (
+                    String(p.nama || "").toLowerCase().includes(q) ||
+                    String(p.kode || "").toLowerCase().includes(q) ||
+                    String(p.hadiah || "").toLowerCase().includes(q)
+                );
+            });
+
+            if (filtered.length === 0) {
+                box.innerHTML = `<p class="text-xs text-zinc-500 text-center py-3">Tidak ada peserta yang cocok.</p>`;
+                return;
+            }
+
+            box.innerHTML = filtered
+                .map((p) => {
+                    const isLocked = lockedSet.has(String(p.key));
+                    return `
+                        <div class="glass-row rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="code-badge text-[11px] font-bold px-2 py-0.5 rounded-md shrink-0">${escapeHtml(p.kode)}</span>
+                                <p class="text-xs text-zinc-100 truncate">
+                                    <span class="font-semibold">${escapeHtml(p.nama)}</span>
+                                    <span class="text-zinc-400"> • ${escapeHtml(p.hadiah || "Robux")}</span>
+                                </p>
+                            </div>
+                            <button type="button" onclick="toggleLockPeserta('${escapeHtml(p.key)}')"
+                                class="text-[11px] font-semibold px-2.5 py-1 rounded-lg shrink-0 cursor-pointer ${
+                                    isLocked
+                                        ? "bg-white text-zinc-900 border border-white"
+                                        : "bg-white/10 text-zinc-200 border border-white/15 hover:bg-white/15"
+                                }">
+                                ${isLocked ? "Terkunci" : "Lock"}
+                            </button>
+                        </div>
+                    `;
+                })
+                .join("");
+        }
+
+        function getFilteredBasePool() {
+            const st = window._undiState;
+            const kategori = document.getElementById("filterKategoriUndi").value;
+            const mode = document.getElementById("modePemenangUndi").value;
+            const sudahMenangCodes = new Set(st.riwayatPemenangList.map((w) => String(w.kode)));
+            const lockedList = getLockedPesertaList();
+
+            const isLockedActive = lockedList.length > 0;
+            let pool = isLockedActive ? [...lockedList] : [...st.pesertaList];
+            if (kategori !== "SEMUA") {
+                pool = pool.filter((p) => (p.hadiah || "Robux") === kategori);
+            }
+            if (mode === "NO_REPEAT") {
+                const belumMenang = pool.filter((p) => !sudahMenangCodes.has(String(p.kode)));
+                if (belumMenang.length > 0 || isLockedActive) {
+                    pool = belumMenang;
+                }
+            }
+            return pool;
+        }
+
+        function updateUrutanInfo() {
+            const urutanEl = document.getElementById("urutanUndiMode");
+            const badge = document.getElementById("infoUrutanUndi");
+            const st = window._undiState;
+            if (!urutanEl || !badge) return;
+
+            const urutan = urutanEl.value;
+            const basePool = getFilteredBasePool();
+
+            if (urutan === "KHUSUS_AKUN") {
+                const akunCount = basePool.filter((p) => (p.hadiah || "Robux") === "Akun Roblox").length;
+                badge.innerText = `Khusus Akun (${akunCount})`;
+            } else if (urutan === "KHUSUS_ROBUX") {
+                const robuxCount = basePool.filter((p) => (p.hadiah || "Robux") === "Robux").length;
+                badge.innerText = `Khusus Robux (${robuxCount})`;
+            } else {
+                badge.innerText = `Acak (${basePool.length})`;
+            }
+            if (st && st.isAdmin) updateStats();
+        }
+
+        function syncUrutanDenganKategori() {
+            const kat = document.getElementById("filterKategoriUndi").value;
+            const urutanSel = document.getElementById("urutanUndiMode");
+            if (kat === "Akun Roblox") {
+                urutanSel.value = "KHUSUS_AKUN";
+            } else if (kat === "Robux") {
+                urutanSel.value = "KHUSUS_ROBUX";
+            } else {
+                urutanSel.value = "ACAK";
+            }
+            updateUrutanInfo();
+        }
+
+        function ambilPoolKandidat() {
+            const urutan = document.getElementById("urutanUndiMode") ? document.getElementById("urutanUndiMode").value : "ACAK";
+            const basePool = getFilteredBasePool();
+
+            if (urutan === "KHUSUS_AKUN") {
+                return basePool.filter((p) => (p.hadiah || "Robux") === "Akun Roblox");
+            }
+            if (urutan === "KHUSUS_ROBUX") {
+                return basePool.filter((p) => (p.hadiah || "Robux") === "Robux");
+            }
+
+            return basePool;
+        }
+
+        function mulaiUndian() {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            const kandidatPool = ambilPoolKandidat();
+            if (kandidatPool.length === 0) {
+                alert("Tidak ada peserta yang cocok dengan filter undian saat ini!");
+                return;
+            }
+
+            const btnUndi = document.getElementById("btnSiapMengundi");
+            const btnMassal = document.getElementById("btnUndiMassal");
+            const statusEl = document.getElementById("statusUndianLabel");
+            const kodeEl = document.getElementById("kodePemenangDisplay");
+            const namaEl = document.getElementById("namaPemenangDisplay");
+
+            btnUndi.disabled = true;
+            btnMassal.disabled = true;
+            btnUndi.innerText = "Mengundi...";
+            statusEl.innerText = "Sedang Mengacak Kode...";
+            kodeEl.classList.add("rolling-active");
+
+            let tick = 0;
+            const maxTick = 28;
+
+            const timer = setInterval(() => {
+                const tempKandidat = kandidatPool[Math.floor(Math.random() * kandidatPool.length)];
+                kodeEl.innerText = tick % 2 === 0 ? generateRollingPattern() : tempKandidat.kode;
+                namaEl.innerText = `${tempKandidat.nama} • ${tempKandidat.hadiah || "Robux"}`;
+                tick++;
+
+                if (tick >= maxTick) {
+                    clearInterval(timer);
+                    const pemenang = kandidatPool[Math.floor(Math.random() * kandidatPool.length)];
+                    const finalPayload = {
+                        kode: pemenang.kode,
+                        nama: pemenang.nama,
+                        hadiah: pemenang.hadiah || "Robux",
+                        waktu: Date.now()
+                    };
+
+                    st.fns.set(st.refs.pemenangAktifRef, finalPayload);
+                    st.fns.push(st.refs.riwayatPemenangRef, finalPayload);
+
+                    btnUndi.disabled = false;
+                    btnMassal.disabled = false;
+                    btnUndi.innerText = "Siap Mengundi";
+                    updateUrutanInfo();
+                }
+            }, 75);
+        }
+
+        function undiMassal() {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            const kandidatPool = ambilPoolKandidat();
+            if (kandidatPool.length === 0) {
+                alert("Tidak ada peserta untuk diundi!");
+                return;
+            }
+
+            const jumlahAmbil = Math.min(3, kandidatPool.length);
+            const shuffled = [...kandidatPool].sort(() => Math.random() - 0.5).slice(0, jumlahAmbil);
+
+            let terakhir = null;
+            shuffled.forEach((p, i) => {
+                const payload = {
+                    kode: p.kode,
+                    nama: p.nama,
+                    hadiah: p.hadiah || "Robux",
+                    waktu: Date.now() + i
+                };
+                st.fns.push(st.refs.riwayatPemenangRef, payload);
+                terakhir = payload;
+            });
+
+            if (terakhir) {
+                st.fns.set(st.refs.pemenangAktifRef, terakhir);
+            }
+            updateUrutanInfo();
+            showToast(`${jumlahAmbil} pemenang berhasil diundi!`);
+        }
+
+        function togglePendaftaran() {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            const nextState = st.eventSettings.pendaftaranTerbuka === false ? true : false;
+            st.fns.update(st.refs.settingsRef, { pendaftaranTerbuka: nextState }).then(() => {
+                showToast(nextState ? "Pendaftaran dibuka" : "Pendaftaran ditutup");
+            });
+        }
+
+        function simpanBatasKuota() {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            const val = Math.max(0, parseInt(document.getElementById("inputBatasKuota").value, 10) || 0);
+            st.fns.update(st.refs.settingsRef, { batasKuota: val }).then(() => {
+                showToast(val > 0 ? `Batas kuota diset ke ${val}` : "Kuota tanpa batas");
+            });
+        }
+
+        function simpanJudulEvent() {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            const judul = document.getElementById("inputJudulEvent").value.trim() || "Ambil Nomor Antrean";
+            st.fns.update(st.refs.settingsRef, { judulEvent: judul }).then(() => {
+                showToast("Judul event diperbarui!");
+            });
+        }
+
+        function simpanAboutAdmin() {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            const aboutBio = document.getElementById("inputAboutBio").value.trim();
+            const aboutTiktok = document.getElementById("inputAboutTiktok").value.trim();
+            const aboutWa = document.getElementById("inputAboutWa").value.trim();
+            st.fns.update(st.refs.settingsRef, {
+                aboutBio: aboutBio || "Host undian transparan live • Update info hadiah & pengumuman resmi di channel di bawah.",
+                aboutTiktok: aboutTiktok || "@whyyyyyyyyyy777",
+                aboutWa: aboutWa || "https://whatsapp.com/channel/"
+            }).then(() => {
+                showToast("About Admin diperbarui!");
+            });
+        }
+
+        function salinPemenang() {
+            const pemenang = window._undiState.pemenangSaatIni;
+            if (!pemenang) {
+                showToast("Belum ada pemenang untuk disalin");
+                return;
+            }
+            const teks = `Pemenang Undian: [${pemenang.kode}] ${pemenang.nama} (${pemenang.hadiah})`;
+            navigator.clipboard.writeText(teks).then(() => showToast("Info pemenang tersalin!"));
+        }
+
+        function salinLinkHasil() {
+            navigator.clipboard.writeText(window.location.href).then(() => showToast("Link hasil live tersalin!"));
+        }
+
+        function salinSemuaPeserta() {
+            const st = window._undiState;
+            if (!st.isAdmin || st.pesertaList.length === 0) {
+                showToast("Belum ada data peserta");
+                return;
+            }
+            const lines = st.pesertaList.map((p, i) => `${i + 1}. [${p.kode}] ${p.nama} - ${p.hadiah || "Robux"} (${p.kontak || "-"})`);
+            navigator.clipboard.writeText(lines.join("\n")).then(() => showToast("Daftar peserta tersalin!"));
+        }
+
+        function salinSemuaPemenang() {
+            const st = window._undiState;
+            if (!st.isAdmin || st.riwayatPemenangList.length === 0) {
+                showToast("Belum ada data pemenang");
+                return;
+            }
+            const lines = st.riwayatPemenangList.map((w, i) => `#${i + 1} [${w.kode}] ${w.nama} (${w.hadiah || "Robux"})`);
+            navigator.clipboard.writeText(lines.join("\n")).then(() => showToast("Rekap pemenang tersalin!"));
+        }
+
+        function downloadCsvPeserta() {
+            const st = window._undiState;
+            if (!st.isAdmin || st.pesertaList.length === 0) {
+                showToast("Belum ada peserta untuk diunduh");
+                return;
+            }
+            const rows = [["No", "Kode", "Username", "Hadiah", "Kontak"]];
+            st.pesertaList.forEach((p, idx) => {
+                rows.push([
+                    idx + 1,
+                    `"${String(p.kode ?? "").replace(/"/g, '""')}"`,
+                    `"${String(p.nama ?? "").replace(/"/g, '""')}"`,
+                    `"${String(p.hadiah ?? "Robux").replace(/"/g, '""')}"`,
+                    `"${String(p.kontak ?? "").replace(/"/g, '""')}"`
+                ]);
+            });
+            const csv = rows.map((r) => r.join(",")).join("\n");
+            const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "daftar-peserta-undian.csv";
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast("File CSV diunduh!");
+        }
+
+        function hapusPeserta(key) {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            if (confirm("Hapus peserta ini?")) {
+                st.fns.remove(st.fns.ref(st.db, `peserta/${key}`));
+            }
+        }
+
+        function hapusSemuaPeserta() {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            if (confirm("Hapus SEMUA data peserta terdaftar?")) {
+                st.fns.remove(st.refs.pesertaRef);
+                showToast("Semua peserta dihapus");
+            }
+        }
+
+        function hapusSatuPemenang(key) {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            if (confirm("Hapus pemenang ini dari daftar?")) {
+                st.fns.remove(st.fns.ref(st.db, `daftar_pemenang/${key}`));
+            }
+        }
+
+        function resetLayarUndian() {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            st.fns.remove(st.refs.pemenangAktifRef);
+            showToast("Layar undian direset");
+        }
+
+        function hapusSemuaPemenang() {
+            const st = window._undiState;
+            if (!st.isAdmin || !st.fns) return;
+            if (confirm("Hapus semua riwayat daftar pemenang?")) {
+                st.fns.remove(st.refs.riwayatPemenangRef);
+                st.fns.remove(st.refs.pemenangAktifRef);
+            }
+        }
+
+        document.addEventListener("DOMContentLoaded", () => {
+            const btnLoginTrigger = document.getElementById("btnShowLogin");
+            if (btnLoginTrigger) {
+                btnLoginTrigger.addEventListener("click", (ev) => bukaLoginAdmin(ev));
+            }
+
+            const btnTutupLogin = document.getElementById("btnTutupLogin");
+            if (btnTutupLogin) {
+                btnTutupLogin.addEventListener("click", (ev) => {
+                    ev.preventDefault();
+                    tutupLoginAdmin();
+                });
+            }
+
+            document.addEventListener("keydown", (ev) => {
+                if (ev.ctrlKey && ev.altKey && String(ev.key).toLowerCase() === "a") {
+                    bukaLoginAdmin(ev);
+                }
+            });
+
+            document.getElementById("formLoginAdmin").addEventListener("submit", (e) => {
+                e.preventDefault();
+                const u = document.getElementById("inputAdminUser").value.trim();
+                const p = document.getElementById("inputAdminPin").value.trim();
+                if (u === ADMIN_USER && p === ADMIN_PIN) {
+                    window._undiState.isAdmin = true;
+                    sessionStorage.setItem("undiAdminSession", "true");
+                    document.getElementById("formLoginAdmin").reset();
+                    syncAdminUI();
+                    showToast("Berhasil masuk");
+                } else {
+                    document.getElementById("errLoginMsg").classList.remove("hidden");
+                }
+            });
+
+            document.getElementById("formDaftar").addEventListener("submit", (e) => {
+                e.preventDefault();
+                const st = window._undiState;
+                if (!st.fns) {
+                    alert("Jaringan data belum siap, tunggu sebentar.");
+                    return;
+                }
+                const kuota = Number(st.eventSettings.batasKuota || 0);
+                if (st.eventSettings.pendaftaranTerbuka === false || (kuota > 0 && st.pesertaList.length >= kuota)) {
+                    showToast("Pendaftaran sedang ditutup");
+                    return;
+                }
+
+                const nama = document.getElementById("namaPeserta").value.trim();
+                const hadiah = document.getElementById("pilihanHadiah").value;
+                const kontak = document.getElementById("kontakPeserta").value.trim();
+                const btn = document.getElementById("btnDaftar");
+
+                if (!nama || !kontak) return;
+
+                const deviceId = getOrCreateDeviceId();
+
+                if (cekSudahTerdaftarPerangkat(nama, kontak)) {
+                    syncStatusDaftarPerangkat();
+                    renderStrukToken();
+                    showToast("Peserta hanya bisa ikut 1× undian!");
+                    return;
+                }
+
+                btn.disabled = true;
+                btn.innerText = "Mendaftarkan...";
+
+                const kodeBaru = generateKode4Digit();
+                const newEntry = {
+                    kode: kodeBaru,
+                    nama: nama,
+                    hadiah: hadiah,
+                    kontak: kontak,
+                    deviceId: deviceId,
+                    createdAt: Date.now()
+                };
+
+                st.fns.push(st.refs.pesertaRef, newEntry)
+                    .then((pushRef) => {
+                        localStorage.setItem("undiSudahDaftar", kodeBaru);
+                        if (!st.pesertaList.some((p) => String(p.kode) === String(kodeBaru))) {
+                            st.pesertaList.unshift({ key: pushRef.key || String(Date.now()), ...newEntry });
+                            renderPeserta();
+                        }
+                        renderStrukToken();
+                        syncStatusDaftarPerangkat();
+                        document.getElementById("formDaftar").reset();
+                        btn.disabled = false;
+                        btn.innerText = "Kirim & Dapatkan Token";
+                        showToast(`Terdaftar 1×! Kode Anda: ${kodeBaru}`);
+                    })
+                    .catch((err) => {
+                        alert("Gagal mendaftar: " + err.message);
+                        btn.disabled = false;
+                        btn.innerText = "Kirim & Dapatkan Token";
+                    });
+            });
+
+            document.getElementById("formTambahManual").addEventListener("submit", (e) => {
+                e.preventDefault();
+                const st = window._undiState;
+                if (!st.isAdmin || !st.fns) return;
+                const nama = document.getElementById("manualNama").value.trim();
+                const kontak = document.getElementById("manualKontak").value.trim();
+                const hadiah = document.getElementById("manualHadiah").value;
+                if (!nama || !kontak) return;
+
+                const kodeBaru = generateKode4Digit();
+                st.fns.push(st.refs.pesertaRef, {
+                    kode: kodeBaru,
+                    nama,
+                    hadiah,
+                    kontak,
+                    manualByAdmin: true,
+                    createdAt: Date.now()
+                }).then(() => {
+                    document.getElementById("formTambahManual").reset();
+                    showToast(`Ditambahkan: [${kodeBaru}] ${nama}`);
+                });
+            });
+
+            syncAdminUI();
+            renderStrukToken();
+            syncStatusDaftarPerangkat();
+            updateUrutanInfo();
+        });
+    </script>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+        import { getDatabase, ref, push, onValue, set, remove, update } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-database.js";
+
+        const firebaseConfig = {
+            apiKey: "AIzaSyDCTFxUBAhgX9uGbGjLu4X1UGfcdaet6K8",
+            authDomain: "undi-842c2.firebaseapp.com",
+            databaseURL: "https://undi-842c2-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "undi-842c2",
+            storageBucket: "undi-842c2.firebasestorage.app",
+            messagingSenderId: "72052935179",
+            appId: "1:72052935179:web:902927477f9e3edbc3150e",
+            measurementId: "G-C3B388DTPV"
+        };
+
+        const app = initializeApp(firebaseConfig);
+        const db = getDatabase(app);
+        const pesertaRef = ref(db, "peserta");
+        const pemenangAktifRef = ref(db, "pemenang_aktif");
+        const riwayatPemenangRef = ref(db, "daftar_pemenang");
+        const settingsRef = ref(db, "pengaturan_event");
+
+        window._undiState.db = db;
+        window._undiState.refs = {
+            pesertaRef,
+            pemenangAktifRef,
+            riwayatPemenangRef,
+            settingsRef
+        };
+        window._undiState.fns = { ref, push, set, remove, update };
+
+        onValue(pesertaRef, (snapshot) => {
+            const list = [];
+            if (snapshot.exists()) {
+                const raw = snapshot.val();
+                Object.keys(raw).reverse().forEach((key) => {
+                    list.push({ key, ...raw[key] });
+                });
+            }
+            window._undiState.pesertaList = list;
+            renderPeserta();
+            renderStrukToken();
+            applyEventSettingsUI();
+            if (window._undiState.isAdmin) filterPesertaAdmin();
+        });
+
+        onValue(pemenangAktifRef, (snapshot) => {
+            const statusEl = document.getElementById("statusUndianLabel");
+            const kodeEl = document.getElementById("kodePemenangDisplay");
+            const namaEl = document.getElementById("namaPemenangDisplay");
+
+            kodeEl.classList.remove("rolling-active");
+
+            if (snapshot.exists()) {
+                const pemenang = snapshot.val();
+                window._undiState.pemenangSaatIni = pemenang;
+                statusEl.innerText = "Pemenang Terpilih";
+                kodeEl.innerText = pemenang.kode;
+                namaEl.innerText = `${pemenang.nama} • ${pemenang.hadiah || "Robux"}`;
+            } else {
+                window._undiState.pemenangSaatIni = null;
+                statusEl.innerText = "Siap / Menunggu";
+                kodeEl.innerText = "- - -";
+                namaEl.innerText = "Hasil belum muncul";
+            }
+        });
+
+        onValue(riwayatPemenangRef, (snapshot) => {
+            const list = [];
+            if (snapshot.exists()) {
+                const raw = snapshot.val();
+                Object.keys(raw).forEach((key) => {
+                    list.push({ key, ...raw[key] });
+                });
+            }
+            window._undiState.riwayatPemenangList = list;
+            renderPemenang();
+            renderStrukToken();
+            updateStats();
+        });
+
+        onValue(settingsRef, (snapshot) => {
+            if (snapshot.exists()) {
+                window._undiState.eventSettings = {
+                    ...window._undiState.eventSettings,
+                    ...snapshot.val()
+                };
+            }
+            applyEventSettingsUI();
+        });
+    </script>
+</body>
+</html>
