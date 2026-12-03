@@ -188,7 +188,7 @@
                     <p id="subjudulEventDisplay" class="text-xs text-zinc-400 mt-0.5">1× entri per perangkat • Masukkan username dan pilihan item</p>
                 </div>
                 <span id="badgeStatusDaftar" class="text-[11px] font-semibold px-2.5 py-1 rounded-full bg-white/10 border border-white/15 text-zinc-200">
-                    LIVE
+                    SESI2
                 </span>
             </div>
 
@@ -198,7 +198,7 @@
 
             <form id="formDaftar" class="space-y-3">
                 <div>
-                    <input type="text" id="namaPeserta" required placeholder="Username akun / panggilan"
+                    <input type="text" id="namaPeserta" required placeholder="Username tiktok"
                         class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm">
                 </div>
                 <div class="grid grid-cols-2 gap-2.5">
@@ -206,7 +206,7 @@
                         <option value="Robux">Robux</option>
                         <option value="Akun Roblox">Akun Roblox</option>
                     </select>
-                    <input type="text" id="kontakPeserta" required placeholder="No WA / Kontak"
+                    <input type="text" id="kontakPeserta" required placeholder="No WA"
                         class="w-full px-3.5 py-2.5 rounded-xl glass-input text-sm">
                 </div>
                 <button type="submit" id="btnDaftar"
@@ -324,7 +324,7 @@
         <section id="panelAdminTerbuka" class="hidden glass-panel rounded-3xl p-5 space-y-4">
             <div class="flex items-start justify-between gap-2">
                 <div>
-                    <h3 class="text-base font-bold text-zinc-100">Panel Admin Terbuka</h3>
+                    <h3 class="text-base font-bold text-zinc-100">Panel Admin</h3>
                     <p class="text-xs text-zinc-400 mt-1 leading-relaxed">
                         Kontrol penuh undian, peserta, pemenang, kuota, dan pengaturan event secara live.
                     </p>
@@ -565,7 +565,7 @@
         <section id="sectionTriggerAdmin" class="text-center pt-2 pb-6" style="position:relative;z-index:20;pointer-events:auto;">
             <button type="button" id="btnShowLogin" aria-label="Akses Panel" style="position:relative;z-index:25;pointer-events:auto;"
                 class="inline-flex items-center justify-center px-4 py-2 rounded-full text-[11px] tracking-[0.25em] text-zinc-400/60 hover:text-zinc-200 transition-colors cursor-pointer select-none bg-white/5 border border-white/10">
-                •••
+                TERIMAKASIH,SEMOGA BERUNTUNG 
             </button>
 
             <div id="boxFormLogin" class="hidden glass-panel rounded-3xl p-5 mt-3 text-left" style="position:relative;z-index:30;pointer-events:auto;">
@@ -1633,7 +1633,7 @@
             } else {
                 window._undiState.pemenangSaatIni = null;
                 statusEl.innerText = "Siap / Menunggu";
-                kodeEl.innerText = "- - -";
+                kodeEl.innerText = "---";
                 namaEl.innerText = "Hasil belum muncul";
             }
         });
